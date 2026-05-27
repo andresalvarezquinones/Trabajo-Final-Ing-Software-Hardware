@@ -21,7 +21,7 @@ services:
     # Database data will survive container restarts
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      # Optional: Add initialization scripts here
+      # Optional: Add initialization scripts hered
       # - ./init-scripts:/docker-entrypoint-initdb.d
     
     # Health check to ensure database is ready
