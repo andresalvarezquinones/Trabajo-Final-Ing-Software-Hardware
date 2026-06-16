@@ -3,6 +3,8 @@ plugins {
 	id("org.springframework.boot") version "3.5.11"
 	id("io.spring.dependency-management") version "1.1.7"
 	id("org.asciidoctor.jvm.convert") version "4.0.5"
+	id("com.diffplug.spotless") version "7.0.3"
+	id("com.github.spotbugs") version "6.1.11"
 }
 
 group = "com.software.engineering"
@@ -86,4 +88,37 @@ tasks.test {
 tasks.asciidoctor {
 	inputs.dir(project.extra["snippetsDir"]!!)
 	dependsOn(tasks.test)
+}
+
+// Spotless — automatic Java code formatting using Google Java Format
+spotless {
+	java {
+		googleJavaFormat("1.26.0")
+		importOrder("java", "javax", "jakarta", "org", "com", "", "\\#")
+		removeUnusedImports()
+		trimTrailingWhitespace()
+		endWithNewline()
+	}
+}
+
+// SpotBugs — static analysis for Java bug patterns
+spotbugs {
+	toolVersion = "4.9.3"
+	effort = com.github.spotbugs.snom.Effort.MAX
+	reportLevel = com.github.spotbugs.snom.Confidence.LOW
+	excludeFilter = file("config/spotbugs-exclude.xml")
+	ignoreFailures = false
+}
+
+tasks.withType<com.github.spotbugs.snom.SpotBugsTask> {
+	reports {
+		create("html") {
+			required = true
+			outputLocation = file("${layout.buildDirectory.get()}/reports/spotbugs/${name}.html")
+		}
+		create("xml") {
+			required = true
+			outputLocation = file("${layout.buildDirectory.get()}/reports/spotbugs/${name}.xml")
+		}
+	}
 }

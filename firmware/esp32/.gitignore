@@ -1,0 +1,22 @@
+# .gitignore for ESP32 firmware
+
+# PlatformIO build artifacts
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Local WiFi credentials — DO NOT commit
+platformio.ini
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+build/
+*.bin
+*.elf

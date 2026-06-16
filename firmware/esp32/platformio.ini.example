@@ -1,0 +1,97 @@
+; ============================================================
+; platformio.ini.example — DemandaDeNintendo ESP32 Firmware
+; ============================================================
+;
+; COPY THIS FILE to platformio.ini and fill in your credentials.
+; DO NOT commit platformio.ini to the repository.
+;
+; ============================================================
+
+[platformio]
+default_envs = poroto
+description = ESP32-S3 firmware for PIN access control (HU-001/HU-002)
+
+
+; ─────────────────────────────────────────────────────────────
+;  Environment: poroto (example — home network)
+; ─────────────────────────────────────────────────────────────
+[env:poroto]
+platform = espressif32
+board = esp32-s3-devkitc-1
+board_build.flash_mode = qio
+board_build.flash_size = 16MB
+board_build.psram = enable
+board_build.psram_mode = qio
+board_build.psram_size = 8MB
+framework = arduino
+
+monitor_speed = 115200
+upload_speed = 921600
+upload_protocol = esptool
+
+build_flags =
+    -D CORE_DEBUG_LEVEL=3
+    -I include
+    -std=gnu++17
+    -D WIFI_SSID='"YOUR_WIFI_SSID"'
+    -D WIFI_PASS='"YOUR_WIFI_PASSWORD"'
+    -D BACKEND_HOST='"192.168.1.100"'
+    -D BACKEND_PORT=8080
+
+lib_deps =
+    bblanchon/ArduinoJson@^7.4.2
+
+check_tool = cppcheck
+test_build_project_src = false
+
+
+; ─────────────────────────────────────────────────────────────
+;  Environment: estefy (example — another network)
+;  EDIT THESE VALUES WITH YOUR OWN CREDENTIALS
+; ─────────────────────────────────────────────────────────────
+[env:estefy]
+platform = espressif32
+board = esp32-s3-devkitc-1
+board_build.flash_mode = qio
+board_build.flash_size = 16MB
+board_build.psram = enable
+board_build.psram_mode = qio
+board_build.psram_size = 8MB
+framework = arduino
+
+monitor_speed = 115200
+upload_speed = 921600
+upload_protocol = esptool
+
+build_flags =
+    -D CORE_DEBUG_LEVEL=3
+    -I include
+    -std=gnu++17
+    -D WIFI_SSID='"YOUR_WIFI_SSID"'
+    -D WIFI_PASS='"YOUR_WIFI_PASSWORD"'
+    -D BACKEND_HOST='"192.168.1.100"'
+    -D BACKEND_PORT=8080
+
+lib_deps =
+    bblanchon/ArduinoJson@^7.4.2
+
+check_tool = cppcheck
+test_build_project_src = false
+
+
+; ─────────────────────────────────────────────────────────────
+;  Environment: native tests (PC, no ESP32)
+; ─────────────────────────────────────────────────────────────
+[env:native_test]
+platform = native
+test_framework = googletest
+build_flags =
+    -std=gnu++17
+    -I include
+    -I src
+    -I test/mocks
+    -D WIFI_SSID='"TEST_SSID"'
+    -D WIFI_PASS='"TEST_PASS"'
+    -D BACKEND_HOST='"127.0.0.1"'
+    -D BACKEND_PORT=8080
+test_build_project_src = false

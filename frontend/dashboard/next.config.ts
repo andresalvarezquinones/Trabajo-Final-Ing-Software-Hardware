@@ -10,6 +10,13 @@ loadEnvConfig(monorepoRoot);
 const nextConfig: NextConfig = {
   // Required for the production image in `docker/nextjs.Dockerfile` (standalone server bundle).
   output: "standalone",
+
+  // Explicit root for Turbopack module resolution.
+  // Required because the monorepo root also has a package-lock.json (for Prettier),
+  // and Next.js would otherwise pick the wrong root directory.
+  turbopack: {
+    root: __dirname,
+  },
 };
 
 export default nextConfig;

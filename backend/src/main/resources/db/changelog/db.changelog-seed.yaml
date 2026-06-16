@@ -1,0 +1,258 @@
+# Seed data for development environment
+# Inserted automatically when Liquibase context 'dev' is active
+# All timestamps use NOW() - INTERVAL so data is always fresh relative to the current moment
+
+databaseChangeLog:
+  - changeSet:
+      id: seed-001-pin-credentials
+      author: DemandadeNintendo
+      context: dev
+      comment: Insert test PIN credentials for PinSecurity analysis
+      changes:
+        # Inactive PIN 1 (historical)
+        - insert:
+            tableName: pin_credentials
+            columns:
+              - column: { name: pin, value: "5678" }
+              - column: { name: active, valueBoolean: false }
+              - column: { name: created_at, value: "2026-04-01T00:00:00Z" }
+              - column: { name: updated_at, value: "2026-05-15T00:00:00Z" }
+        # Inactive PIN 2 (historical)
+        - insert:
+            tableName: pin_credentials
+            columns:
+              - column: { name: pin, value: "9012" }
+              - column: { name: active, valueBoolean: false }
+              - column: { name: created_at, value: "2026-03-01T00:00:00Z" }
+              - column: { name: updated_at, value: "2026-04-01T00:00:00Z" }
+        # Inactive PIN 3 (historical)
+        - insert:
+            tableName: pin_credentials
+            columns:
+              - column: { name: pin, value: "3456" }
+              - column: { name: active, valueBoolean: false }
+              - column: { name: created_at, value: "2026-02-01T00:00:00Z" }
+              - column: { name: updated_at, value: "2026-03-01T00:00:00Z" }
+        - sql:
+            sql: |
+              -- Demo: set active PIN age to 25 days → shows "Advertencia" in PinSecurityCard
+              UPDATE pin_credentials SET updated_at = NOW() - INTERVAL '25' DAY WHERE active = true;
+
+  - changeSet:
+      id: seed-002-access-events-frequency
+      author: DemandadeNintendo
+      context: dev
+      comment: Insert access events across last 24h for frequency analysis (1H / 6H / 24H windows)
+      changes:
+        - sql:
+            sql: |
+              -- ═══ Last 1 hour: 14 events (every ~4 min) ═══
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '55' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '50' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '47' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '43' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  false, 'INVALID_PIN', NOW() - INTERVAL '38' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '34' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '26' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '22' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '18' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '14' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '10' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '6' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '2' MINUTE);
+
+              -- ═══ 1h to 6h ago: 25 events ═══
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '1' HOUR + INTERVAL '10' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '1' HOUR + INTERVAL '20' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  false, 'INVALID_PIN', NOW() - INTERVAL '1' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '1' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '2' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '2' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '2' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '2' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '3' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '3' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  false, 'INVALID_PIN', NOW() - INTERVAL '3' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '3' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '4' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '4' HOUR + INTERVAL '10' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '4' HOUR + INTERVAL '20' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '4' HOUR + INTERVAL '35' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  false, 'INVALID_PIN', NOW() - INTERVAL '4' HOUR + INTERVAL '50' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '5' HOUR + INTERVAL '5' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '5' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '5' HOUR + INTERVAL '25' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '5' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '5' HOUR + INTERVAL '40' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '5' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '5' HOUR + INTERVAL '52' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '5' HOUR + INTERVAL '58' MINUTE);
+
+              -- ═══ 6h to 24h ago: 45 events (denser, simulates business hours) ═══
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '6' HOUR + INTERVAL '5' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '6' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '6' HOUR + INTERVAL '20' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  false, 'INVALID_PIN', NOW() - INTERVAL '6' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '7' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '7' HOUR + INTERVAL '10' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '7' HOUR + INTERVAL '25' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  false, 'INVALID_PIN', NOW() - INTERVAL '7' HOUR + INTERVAL '40' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '7' HOUR + INTERVAL '50' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '8' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '8' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '8' HOUR + INTERVAL '25' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '8' HOUR + INTERVAL '40' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '9' HOUR + INTERVAL '5' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '9' HOUR + INTERVAL '20' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  false, 'INVALID_PIN', NOW() - INTERVAL '9' HOUR + INTERVAL '35' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '10' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '10' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '10' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '11' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '11' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  false, 'INVALID_PIN', NOW() - INTERVAL '11' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '12' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '12' HOUR + INTERVAL '20' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '13' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  false, 'INVALID_PIN', NOW() - INTERVAL '13' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '13' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '14' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '14' HOUR + INTERVAL '20' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '15' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '15' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  false, 'INVALID_PIN', NOW() - INTERVAL '16' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '16' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '17' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '17' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '18' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '18' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '19' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  false, 'INVALID_PIN', NOW() - INTERVAL '19' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '20' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '21' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '22' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '22' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', true,  NULL,          NOW() - INTERVAL '23' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN',  true,  NULL,          NOW() - INTERVAL '23' HOUR + INTERVAL '30' MINUTE);
+
+  - changeSet:
+      id: seed-003-historical-failures
+      author: DemandadeNintendo
+      context: dev
+      comment: Insert PIN failure events across last 7 days for anomaly detection
+      changes:
+        - sql:
+            sql: |
+              -- Day 1 (6 days ago): pattern 1,2,0,1,2,0,1,1,0,2
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '6' DAY + INTERVAL '8' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '6' DAY + INTERVAL '8' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '6' DAY + INTERVAL '8' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '6' DAY + INTERVAL '8' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '6' DAY + INTERVAL '9' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '6' DAY + INTERVAL '9' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '6' DAY + INTERVAL '9' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '6' DAY + INTERVAL '9' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '6' DAY + INTERVAL '10' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '6' DAY + INTERVAL '10' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '6' DAY + INTERVAL '10' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '6' DAY + INTERVAL '10' HOUR + INTERVAL '45' MINUTE);
+
+              -- Day 2 (5 days ago): pattern 0,1,2,1,0,1,2,0,1,1
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '5' DAY + INTERVAL '8' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '5' DAY + INTERVAL '8' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '5' DAY + INTERVAL '8' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '5' DAY + INTERVAL '8' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '5' DAY + INTERVAL '9' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '5' DAY + INTERVAL '9' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '5' DAY + INTERVAL '9' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '5' DAY + INTERVAL '9' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '5' DAY + INTERVAL '10' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '5' DAY + INTERVAL '10' HOUR + INTERVAL '30' MINUTE);
+
+              -- Day 3 (4 days ago): pattern 1,0,2,1,0,1,0,1,2,0
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '4' DAY + INTERVAL '8' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '4' DAY + INTERVAL '8' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '4' DAY + INTERVAL '8' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '4' DAY + INTERVAL '8' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '4' DAY + INTERVAL '9' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '4' DAY + INTERVAL '9' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '4' DAY + INTERVAL '10' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '4' DAY + INTERVAL '10' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '4' DAY + INTERVAL '10' HOUR + INTERVAL '15' MINUTE);
+
+              -- Day 4 (3 days ago): pattern 0,0,1,1,0,2,0,0,1,0
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '3' DAY + INTERVAL '8' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '3' DAY + INTERVAL '8' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '3' DAY + INTERVAL '9' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '3' DAY + INTERVAL '9' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '3' DAY + INTERVAL '10' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '3' DAY + INTERVAL '10' HOUR + INTERVAL '30' MINUTE);
+
+              -- Day 5 (2 days ago): pattern 1,3,1,0,1,2,0,1,0,1 (peak)
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '2' DAY + INTERVAL '8' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '2' DAY + INTERVAL '8' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '2' DAY + INTERVAL '8' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '2' DAY + INTERVAL '8' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '2' DAY + INTERVAL '8' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '2' DAY + INTERVAL '9' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '2' DAY + INTERVAL '9' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '2' DAY + INTERVAL '9' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '2' DAY + INTERVAL '9' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '2' DAY + INTERVAL '10' HOUR);
+
+              -- Day 6 (1 day ago): pattern 0,1,0,0,1,0,1,0,0,0
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '1' DAY + INTERVAL '8' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '1' DAY + INTERVAL '9' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '1' DAY + INTERVAL '10' HOUR);
+
+              -- Day 7 (today): pattern 0,0,0,1,0,0,0,0,1,0
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '8' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('PIN', false, 'INVALID_PIN', NOW() - INTERVAL '10' HOUR + INTERVAL '15' MINUTE);
+
+  - changeSet:
+      id: seed-004-historical-rfid-failures
+      author: DemandadeNintendo
+      context: dev
+      comment: Insert RFID failure events across last 7 days for anomaly detection
+      changes:
+        - sql:
+            sql: |
+              -- Day 1 (6 days ago): pattern 0,1,0,1,0,1
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '6' DAY + INTERVAL '8' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '6' DAY + INTERVAL '8' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '6' DAY + INTERVAL '9' HOUR + INTERVAL '15' MINUTE);
+
+              -- Day 2 (5 days ago): pattern 1,0,2,0,1,1
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '5' DAY + INTERVAL '8' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '5' DAY + INTERVAL '8' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '5' DAY + INTERVAL '8' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '5' DAY + INTERVAL '9' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '5' DAY + INTERVAL '9' HOUR + INTERVAL '45' MINUTE);
+
+              -- Day 3 (4 days ago): pattern 0,0,1,0,2,0
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '4' DAY + INTERVAL '8' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '4' DAY + INTERVAL '9' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '4' DAY + INTERVAL '9' HOUR + INTERVAL '15' MINUTE);
+
+              -- Day 4 (3 days ago): pattern 2,1,1,2,0,1 (peak)
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '3' DAY + INTERVAL '8' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '3' DAY + INTERVAL '8' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '3' DAY + INTERVAL '8' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '3' DAY + INTERVAL '8' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '3' DAY + INTERVAL '9' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '3' DAY + INTERVAL '9' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '3' DAY + INTERVAL '10' HOUR);
+
+              -- Day 5 (2 days ago): pattern 0,1,0,0,1,0
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '2' DAY + INTERVAL '8' HOUR + INTERVAL '15' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '2' DAY + INTERVAL '9' HOUR);
+
+              -- Day 6 (1 day ago): pattern 1,0,1,0,0,1
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '1' DAY + INTERVAL '8' HOUR);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '1' DAY + INTERVAL '8' HOUR + INTERVAL '45' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '1' DAY + INTERVAL '10' HOUR);
+
+              -- Day 7 (today): pattern 0,0,1,0,0,1
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '8' HOUR + INTERVAL '30' MINUTE);
+              INSERT INTO access_events (method, success, cause, created_at) VALUES ('RFID', false, 'INVALID_CARD', NOW() - INTERVAL '10' HOUR + INTERVAL '45' MINUTE);

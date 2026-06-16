@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Card showing a single sensor reading.
@@ -9,7 +9,7 @@
  * - Must not call `fetch()` or contain data-fetching logic.
  */
 
-import type { LatestReadingCardProps } from '@/types/sensor.types';
+import type { LatestReadingCardProps } from "@/types/sensor.types";
 
 export function LatestReadingCard(props: LatestReadingCardProps) {
   void props;

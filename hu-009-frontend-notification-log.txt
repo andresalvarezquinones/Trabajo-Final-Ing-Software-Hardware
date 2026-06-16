@@ -1,0 +1,69 @@
+HU-009 — Frontend: Notification Log (Opción A)
+===============================================
+
+Backend ya implementado. El frontend necesita consumir GET /api/notifications
+y mostrar el historial de notificaciones enviadas.
+
+
+Endpoint
+--------
+GET /api/notifications?page=0&size=20
+
+Response:
+{
+  "data": [
+    {
+      "id": 1,
+      "alarmEventId": 5,
+      "channel": "CONSOLE",     // CONSOLE | EMAIL | SMS
+      "status": "DELIVERED",     // PENDING | DELIVERED | FAILED
+      "sentAt": "2026-06-16T03:15:41Z",
+      "errorMessage": null       // solo si FAILED
+    }
+  ],
+  "error": null,
+  "pagination": {
+    "page": 0,
+    "size": 20,
+    "totalElements": 1,
+    "totalPages": 1
+  }
+}
+
+
+Propuesta de componente
+-----------------------
+Una tabla similar a AlarmHistoryTable, con columnas:
+
+| Columna        | Descripción                              |
+|----------------|------------------------------------------|
+| Canal          | CONSOLE / EMAIL / SMS (con badge color)  |
+| Estado         | ✅ Entregado / ⏳ Pendiente / ❌ Falló   |
+| Alarma         | ID de la alarma asociada (link opcional) |
+| Fecha/Hora     | sentAt formateado                        |
+| Error          | errorMessage si FAILED                   |
+
+Opcional: filtro por canal (?channel=CONSOLE) y por estado (?status=FAILED).
+
+
+Archivos a crear
+----------------
+frontend/dashboard/src/services/notifications.service.ts
+frontend/dashboard/src/components/notifications/NotificationTable.tsx
+frontend/dashboard/src/types/notification.types.ts
+
+
+Mock data para desarrollo (mientras no haya backend corriendo)
+--------------------------------------------------------------
+const MOCK_NOTIFICATIONS = [
+  { id: 1, alarmEventId: 5, channel: "CONSOLE", status: "DELIVERED",
+    sentAt: "2026-06-16T03:15:41Z", errorMessage: null },
+  { id: 2, alarmEventId: 5, channel: "EMAIL", status: "FAILED",
+    sentAt: "2026-06-16T03:15:42Z", errorMessage: "SMTP not configured" },
+];
+
+
+Integración al dashboard
+------------------------
+Opción A: Nueva ruta /notifications con tabla completa
+Opción B: Agregar sección en el dashboard existente

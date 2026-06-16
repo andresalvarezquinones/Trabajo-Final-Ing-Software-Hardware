@@ -1,4 +1,4 @@
-import { redirect } from 'next/navigation';
+import { redirect } from "next/navigation";
 
 /**
  * Root page — immediately sends users to the dashboard.
@@ -8,5 +8,5 @@ import { redirect } from 'next/navigation';
  */
 
 export default function Home() {
-  redirect('/dashboard');
+  redirect("/dashboard");
 }

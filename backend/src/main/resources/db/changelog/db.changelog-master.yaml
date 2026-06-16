@@ -1,6 +1,8 @@
-# If sensor_readings already exists (e.g. Flask/Alembic), skip this changeset and mark it ran
-# so Liquibase stays in sync with the shared monorepo database.
+# If sensor_readings already exists (e.g. Flask/Alembic), skip this changeset
+# and mark it ran so Liquibase stays in sync with the shared monorepo database.
 databaseChangeLog:
+
+  # ── 1. sensor_readings (legacy compatibility with Flask/Alembic) ──────────
   - changeSet:
       id: 1-create-sensor-readings-table
       author: iot-course
@@ -16,7 +18,6 @@ databaseChangeLog:
         - createTable:
             tableName: sensor_readings
             columns:
-              # INTEGER + identity matches Flask/Alembic (SERIAL) for shared DB
               - column:
                   name: id
                   type: INTEGER
@@ -51,3 +52,559 @@ databaseChangeLog:
             columns:
               - column:
                   name: sensor_id
+
+  # ── 2. pin_credentials (HU-001 ST-001) ──────────────────────────────────
+  # Stores the active 4-digit PIN for the firmware. Incorporates DN-041 defaults.
+  - changeSet:
+      id: 2-create-pin-credentials-table
+      author: DemandadeNintendo
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: pin_credentials
+      changes:
+        - createTable:
+            tableName: pin_credentials
+            columns:
+              - column:
+                  name: id
+                  type: INTEGER
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: pin
+                  type: VARCHAR(4)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMPTZ
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+                    updatable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMPTZ
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - createIndex:
+            indexName: ix_pin_credentials_active
+            tableName: pin_credentials
+            columns:
+              - column:
+                  name: active
+
+  # ── 3. Insert default PIN (HU-001 ST-001) ───────────────────────────────
+  # Default PIN: "1234" — inserted on first deploy if no active PIN exists.
+  - changeSet:
+      id: 3-insert-default-pin
+      author: DemandadeNintendo
+      preConditions:
+        - onFail: MARK_RAN
+        - sqlCheck:
+            expectedResult: 0
+            sql: SELECT COUNT(*) FROM pin_credentials WHERE active = true
+      changes:
+        - insert:
+            tableName: pin_credentials
+            columns:
+              - column:
+                  name: pin
+                  value: "1234"
+              - column:
+                  name: active
+                  valueBoolean: true
+              - column:
+                  name: created_at
+                  valueComputed: CURRENT_TIMESTAMP
+              - column:
+                  name: updated_at
+                  valueComputed: CURRENT_TIMESTAMP
+
+  # ── 4. block_events (HU-002 ST-001) ─────────────────────────────────────
+  # Persists every PIN block event for traceability.
+  - changeSet:
+      id: 4-create-block-events-table
+      author: DemandadeNintendo
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: block_events
+      changes:
+        - createTable:
+            tableName: block_events
+            columns:
+              - column:
+                  name: id
+                  type: INTEGER
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: start_time
+                  type: TIMESTAMPTZ
+                  constraints:
+                    nullable: false
+              - column:
+                  name: duration_minutes
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: cause
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+        - createIndex:
+            indexName: ix_block_events_active
+            tableName: block_events
+            columns:
+              - column:
+                  name: active
+
+  # ── 5. security_config (HU-002 ST-004) ──────────────────────────────────
+  # Singleton row of configurable security parameters.
+  - changeSet:
+      id: 5-create-security-config-table
+      author: DemandadeNintendo
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: security_config
+      changes:
+        - createTable:
+            tableName: security_config
+            columns:
+              - column:
+                  name: id
+                  type: INTEGER
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: max_attempts
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: window_seconds
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: block_minutes
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: post_pin_window_seconds
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+        - insert:
+            tableName: security_config
+            columns:
+              - column:
+                  name: max_attempts
+                  valueNumeric: 5
+              - column:
+                  name: window_seconds
+                  valueNumeric: 45
+              - column:
+                  name: block_minutes
+                  valueNumeric: 15
+              - column:
+                  name: post_pin_window_seconds
+                  valueNumeric: 30
+
+  # ── 6. access_events (HU-001 ST-005 / HU-002 ST-003) ─────────────────────
+  # Logs every door access attempt (method, success/failure, cause).
+  - changeSet:
+      id: 6-create-access-events-table
+      author: DemandadeNintendo
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: access_events
+      changes:
+        - createTable:
+            tableName: access_events
+            columns:
+              - column:
+                  name: id
+                  type: INTEGER
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: method
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: success
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: cause
+                  type: VARCHAR(100)
+              - column:
+                  name: created_at
+                  type: TIMESTAMPTZ
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - createIndex:
+            indexName: ix_access_events_created_at
+            tableName: access_events
+            columns:
+              - column:
+                  name: created_at
+
+  # ── 7. Cleanup: drop sensor_readings (legacy) ───────────────────────────
+  - changeSet:
+      id: 7-drop-sensor-readings
+      author: DemandadeNintendo
+      preConditions:
+        - onFail: MARK_RAN
+        - tableExists:
+            tableName: sensor_readings
+      changes:
+        - dropTable:
+            tableName: sensor_readings
+
+  # ── 8. rfid_cards (HU-005 ST-001) ──────────────────────────────────────────
+  # Stores authorised RFID cards with their UID, description, and active status.
+  # Consumed by POST /api/rfid/validate and HU-005 CRUD endpoints.
+  - changeSet:
+      id: 8-create-rfid-cards-table
+      author: DemandadeNintendo
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: rfid_cards
+      changes:
+        - createTable:
+            tableName: rfid_cards
+            columns:
+              - column:
+                  name: uid
+                  type: VARCHAR(50)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: description
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMPTZ
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+  # ── 9. Add updated_at to rfid_cards (HU-005 ST-002) ─────────────────────────
+  # Enables the DELETE endpoint to return a meaningful deactivation timestamp.
+  - changeSet:
+      id: 9-add-rfid-cards-updated-at
+      author: DemandadeNintendo
+      preConditions:
+        - onFail: MARK_RAN
+        - tableExists:
+            tableName: rfid_cards
+        - not:
+            columnExists:
+              tableName: rfid_cards
+              columnName: updated_at
+      changes:
+        - addColumn:
+            tableName: rfid_cards
+            columns:
+              - column:
+                  name: updated_at
+                  type: TIMESTAMPTZ
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+  # ── 10. ir_events (HU-006 ST-003) ───────────────────────────────────────────
+  # Logs IR sensor events with pulse count, door state, alert classification,
+  # and a computed cause string. Written by POST /api/sensor/ir-event.
+  - changeSet:
+      id: 10-create-ir-events-table
+      author: DemandadeNintendo
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: ir_events
+      changes:
+        - createTable:
+            tableName: ir_events
+            columns:
+              - column:
+                  name: id
+                  type: INTEGER
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: sensor_id
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: pulse_count
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: door_open
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+              - column:
+                  name: alert_type
+                  type: VARCHAR(10)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: cause
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: TIMESTAMPTZ
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+  # ── 11. Seed data for development (HU-008 ST-006) ───────────────────────────
+  # Provides test data for all 3 analytics algorithms when running in dev mode.
+  # Only executes when Liquibase context 'dev' is active.
+  - include:
+      file: db/changelog/db.changelog-seed.yaml
+      context: dev
+
+  # ── 12. alarm_events (HU-007 ST-001) ──────────────────────────────────
+  # Persists every alarm event (brute force, door forced, IR intrusion)
+  # for the security dashboard.
+  - changeSet:
+      id: 12-create-alarm-events-table
+      author: DemandadeNintendo
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: alarm_events
+      changes:
+        - createTable:
+            tableName: alarm_events
+            columns:
+              - column:
+                  name: id
+                  type: INTEGER
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: cause
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: active
+                  type: BOOLEAN
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+              - column:
+                  name: triggered_at
+                  type: TIMESTAMPTZ
+                  constraints:
+                    nullable: false
+              - column:
+                  name: dismissed_at
+                  type: TIMESTAMPTZ
+
+  # ── 12. alarm_events: add dismissed_by (HU-007 ST-002) ──────────────
+  - changeSet:
+      id: "12-add-dismissed-by-to-alarm-events"
+      author: DemandadeNintendo
+      changes:
+        - addColumn:
+            tableName: alarm_events
+            columns:
+              - column:
+                  name: dismissed_by
+                  type: VARCHAR(100)
+
+  # ── 13. notification_logs (HU-009 ST-001) ─────────────────────────────────
+  # Persists every notification attempt so the frontend can display delivery
+  # history (channel, status, timestamp) via GET /api/notifications.
+  - changeSet:
+      id: 13-create-notification-logs-table
+      author: DemandadeNintendo
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: notification_logs
+      changes:
+        - createTable:
+            tableName: notification_logs
+            columns:
+              - column:
+                  name: id
+                  type: INTEGER
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: alarm_event_id
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: channel
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: sent_at
+                  type: TIMESTAMPTZ
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: error_message
+                  type: VARCHAR(500)
+  # ── 14. Seed alarm events (demo) ────────────────────────────────────────
+  - changeSet:
+      id: "14-seed-alarm-events"
+      author: DemandadeNintendo
+      context: dev
+      changes:
+        - sql:
+            sql: |
+              INSERT INTO alarm_events (cause, active, triggered_at)
+              VALUES ('DOOR_FORCED', true, NOW() - INTERVAL '2' HOUR);
+              INSERT INTO alarm_events (cause, active, triggered_at, dismissed_at, dismissed_by)
+              VALUES ('BRUTE_FORCE', false, NOW() - INTERVAL '5' HOUR, NOW() - INTERVAL '4' HOUR, 'Admin');
+              INSERT INTO alarm_events (cause, active, triggered_at, dismissed_at, dismissed_by)
+              VALUES ('IR_INTRUSION', false, NOW() - INTERVAL '1' DAY, NOW() - INTERVAL '23' HOUR, 'Admin');
+
+  # ── 15. Seed RFID cards (demo) ─────────────────────────────────────────
+  - changeSet:
+      id: "15-seed-rfid-cards"
+      author: DemandadeNintendo
+      context: dev
+      changes:
+        - insert:
+            tableName: rfid_cards
+            columns:
+              - column: { name: uid, value: "AABBCCDD" }
+              - column: { name: description, value: "Juan Pérez — Operador" }
+              - column: { name: active, valueBoolean: true }
+        - insert:
+            tableName: rfid_cards
+            columns:
+               - column: { name: uid, value: "EEFF0011" }
+               - column: { name: description, value: "María Gómez — Supervisora" }
+               - column: { name: active, valueBoolean: true }
+
+  # ── 16. alarm_events: add method column ──────────────────────────────────
+  - changeSet:
+      id: "16-alarm-events-add-method"
+      author: DemandadeNintendo
+      changes:
+        - addColumn:
+            tableName: alarm_events
+            columns:
+              - column:
+                  name: method
+                  type: varchar(10)
+                  defaultValue: "PIN"
+                  constraints:
+                    nullable: false
+
+  # ── 17. notification_config (HU-009 Opción C) ──────────────────────────
+  # Singleton row storing the active notification strategy. Default: CONSOLE.
+  # The admin changes it via PUT /api/admin/notification-strategy; no restart
+  # needed because NotificationService reads from DB on every notifyAlarm().
+  - changeSet:
+      id: "17-create-notification-config-table"
+      author: DemandadeNintendo
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            tableExists:
+              tableName: notification_config
+      changes:
+        - createTable:
+            tableName: notification_config
+            columns:
+              - column:
+                  name: id
+                  type: INTEGER
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: strategy
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMPTZ
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+        - insert:
+            tableName: notification_config
+            columns:
+              - column:
+                  name: strategy
+                  value: CONSOLE

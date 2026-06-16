@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SpotBugs exclude filter for Spring Boot + Lombok projects -->
+<FindBugsFilter>
+    <!-- Exclude serialization checks — Spring Boot uses Jackson, not Java serialization -->
+    <Match>
+        <Bug pattern="SE_BAD_FIELD"/>
+    </Match>
+    <Match>
+        <Bug pattern="SE_NO_SERIALVERSIONID"/>
+    </Match>
+
+    <!-- Exclude Lombok-generated equals/hashCode/toString — known safe -->
+    <Match>
+        <Or>
+            <Method name="equals"/>
+            <Method name="hashCode"/>
+            <Method name="toString"/>
+        </Or>
+        <Or>
+            <Class name="~.*\.dto\..*"/>
+            <Class name="~.*\.entities\..*"/>
+            <Class name="~.*\.models\..*"/>
+        </Or>
+    </Match>
+
+    <!-- Exclude Spring-managed classes — DI container is not untrusted code -->
+    <Match>
+        <Or>
+            <Bug pattern="EI_EXPOSE_REP"/>
+            <Bug pattern="EI_EXPOSE_REP2"/>
+        </Or>
+        <Or>
+            <Class name="~.*\.web\..*Controller"/>
+            <Class name="~.*\.controller\..*"/>
+            <Class name="~.*\.services\..*Service"/>
+        </Or>
+    </Match>
+
+    <!-- Exclude JPA repositories — Spring Data JPA handles null safety -->
+    <Match>
+        <Bug pattern="NP_NULL_ON_SOME_PATH_FROM_RETURN_VALUE"/>
+        <Class name="~.*\.repositories\..*Repository"/>
+    </Match>
+
+    <!-- Exclude test classes -->
+    <Match>
+        <Class name="~.*\.*Test[s]?"/>
+    </Match>
+    <Match>
+        <Class name="~.*\.*Test[s]?\$.*"/>
+    </Match>
+</FindBugsFilter>

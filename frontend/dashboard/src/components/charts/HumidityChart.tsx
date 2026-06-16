@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Humidity over time chart (Recharts).
@@ -9,7 +9,7 @@
  * - Must not call `fetch()` or contain data-fetching logic.
  */
 
-import type { HumidityChartProps } from '@/types/sensor.types';
+import type { HumidityChartProps } from "@/types/sensor.types";
 
 export function HumidityChart(props: HumidityChartProps) {
   void props;

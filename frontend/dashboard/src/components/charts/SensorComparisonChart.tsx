@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 /**
  * Compares multiple sensors on one chart (Recharts).
@@ -9,7 +9,7 @@
  * - Must not call `fetch()` or contain data-fetching logic.
  */
 
-import type { SensorComparisonChartProps } from '@/types/sensor.types';
+import type { SensorComparisonChartProps } from "@/types/sensor.types";
 
 export function SensorComparisonChart(props: SensorComparisonChartProps) {
   void props;

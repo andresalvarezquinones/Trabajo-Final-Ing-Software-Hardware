@@ -55,10 +55,10 @@ Cada mensaje de commit debe seguir esta estructura:
 
 ```
 DN-42
-feat(backend): add PIN validation endpoint for access control
+feat(backend): extend access event types for blocked and timeout
 
-Implement POST /api/pin/validate with brute-force detection.
-Returns 200 on success, 403 on blocked state.
+Update POST /api/access-events to accept BLOCKED and TIMEOUT causes.
+Firmware handles brute-force and time-window locally.
 ```
 
 ### 2. Corrección en el firmware

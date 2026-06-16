@@ -1,0 +1,71 @@
+# .pre-commit-config.yaml
+# Pre-commit and pre-push hooks for DemandaDeNintendo project
+# Install all hooks with:
+#   pre-commit install
+#   pre-commit install --hook-type pre-push
+#   pre-commit install --hook-type commit-msg
+
+repos:
+
+  # ═══════════════════════════════════════════════════════════════
+  # COMMIT MESSAGE: validate conventional commits + Jira key
+  # ═══════════════════════════════════════════════════════════════
+  - repo: local
+    hooks:
+      - id: commit-msg-check
+        name: Validate commit message format
+        entry: scripts/commit-msg.sh
+        language: script
+        pass_filenames: true
+        stages: [commit-msg]
+
+  # ═══════════════════════════════════════════════════════════════
+  # BACKEND: Java code formatting (Spotless)
+  # ═══════════════════════════════════════════════════════════════
+  - repo: local
+    hooks:
+      - id: spotless-check
+        name: Check Java formatting (Spotless)
+        entry: scripts/pre-commit-spotless.sh
+        language: script
+        pass_filenames: false
+        files: ^backend/.*\.java$
+        stages: [pre-commit]
+
+  # ═══════════════════════════════════════════════════════════════
+  # FRONTEND: TypeScript/React code formatting (Prettier)
+  # ═══════════════════════════════════════════════════════════════
+  - repo: local
+    hooks:
+      - id: prettier-check
+        name: Check frontend formatting (Prettier)
+        entry: scripts/pre-commit-prettier.sh
+        language: script
+        pass_filenames: false
+        files: ^frontend/.*\.(ts|tsx|js|jsx|json|md)$
+        stages: [pre-commit]
+
+  # ═══════════════════════════════════════════════════════════════
+  # FIRMWARE: C++ code formatting (clang-format)
+  # ═══════════════════════════════════════════════════════════════
+  - repo: local
+    hooks:
+      - id: clang-format-check
+        name: Check firmware formatting (clang-format)
+        entry: scripts/pre-commit-clang-format.sh
+        language: script
+        pass_filenames: false
+        files: ^firmware/.*\.(cpp|hpp|h)$
+        stages: [pre-commit]
+
+  # ═══════════════════════════════════════════════════════════════
+  # PRE-PUSH: run full test suite before pushing
+  # ═══════════════════════════════════════════════════════════════
+  - repo: local
+    hooks:
+      - id: pre-push-tests
+        name: Run full test suite
+        entry: scripts/pre-push.sh
+        language: script
+        pass_filenames: false
+        stages: [pre-push]
