@@ -8,11 +8,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.iot.models.enums.AccessMethod;
 import com.iot.services.AlarmEventService;
 import com.iot.services.BlockService;
 import com.iot.services.BlockStatusResponse;
-import com.iot.services.PinService;
 import com.iot.services.UnblockResponse;
 
 import lombok.RequiredArgsConstructor;
@@ -24,6 +22,10 @@ import lombok.RequiredArgsConstructor;
  * or block expiry. The frontend calls {@code POST /api/pin/unblock} when the admin clicks
  * "desbloquear".
  *
+ * <p><strong>Note:</strong> Unblock is an administrative action, not a door access attempt — it
+ * does NOT create an {@code AccessEvent} row. The original {@code BLOCKED} event already records
+ * the failed attempt that triggered the block.
+ *
  * @see BlockService
  */
 @RestController
@@ -32,7 +34,6 @@ import lombok.RequiredArgsConstructor;
 public class PinStatusController {
 
   private final BlockService blockService;
-  private final PinService pinService;
   private final AlarmEventService alarmEventService;
 
   @GetMapping("/status")
@@ -42,7 +43,6 @@ public class PinStatusController {
 
   @PostMapping("/unblock")
   public ResponseEntity<Map<String, UnblockResponse>> unblock() {
-    pinService.recordAccessEvent(AccessMethod.PIN, false, "UNBLOCKED");
     blockService.closeActiveBlock();
     alarmEventService.dismissActiveAlarm();
     return ResponseEntity.ok(Map.of("data", new UnblockResponse(java.time.Instant.now())));

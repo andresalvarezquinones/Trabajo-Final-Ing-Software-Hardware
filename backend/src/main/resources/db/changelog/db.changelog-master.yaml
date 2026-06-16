@@ -605,6 +605,50 @@ databaseChangeLog:
         - insert:
             tableName: notification_config
             columns:
-              - column:
-                  name: strategy
-                  value: CONSOLE
+                - column:
+                    name: strategy
+                    value: CONSOLE
+
+  # ── 18. Seed notification logs (demo) ─────────────────────────────────────
+  # Links to the alarm events seeded in changeset 14. Demonstrates the
+  # notification history UI with different channels (CONSOLE, EMAIL, SMS)
+  # and statuses (DELIVERED, FAILED).
+  - changeSet:
+      id: "18-seed-notification-logs"
+      author: DemandadeNintendo
+      context: dev
+      changes:
+        - sql:
+            sql: |
+              -- DOOR_FORCED alarm → CONSOLE delivered
+              INSERT INTO notification_logs (alarm_event_id, channel, status, sent_at)
+              SELECT id, 'CONSOLE', 'DELIVERED', triggered_at
+              FROM alarm_events
+              WHERE cause = 'DOOR_FORCED' AND active = true;
+
+              -- BRUTE_FORCE alarm → CONSOLE delivered (first attempt)
+              INSERT INTO notification_logs (alarm_event_id, channel, status, sent_at)
+              SELECT id, 'CONSOLE', 'DELIVERED', triggered_at
+              FROM alarm_events
+              WHERE cause = 'BRUTE_FORCE';
+
+              -- BRUTE_FORCE alarm → EMAIL failed (SMTP unreachable)
+              INSERT INTO notification_logs (alarm_event_id, channel, status, sent_at, error_message)
+              SELECT id, 'EMAIL', 'FAILED',
+                     triggered_at + INTERVAL '1' SECOND,
+                     'Connection refused: SMTP server unreachable'
+              FROM alarm_events
+              WHERE cause = 'BRUTE_FORCE';
+
+              -- BRUTE_FORCE alarm → SMS delivered (fallback after email failure)
+              INSERT INTO notification_logs (alarm_event_id, channel, status, sent_at)
+              SELECT id, 'SMS', 'DELIVERED',
+                     triggered_at + INTERVAL '2' SECOND
+              FROM alarm_events
+              WHERE cause = 'BRUTE_FORCE';
+
+              -- IR_INTRUSION alarm → CONSOLE delivered
+              INSERT INTO notification_logs (alarm_event_id, channel, status, sent_at)
+              SELECT id, 'CONSOLE', 'DELIVERED', triggered_at
+              FROM alarm_events
+              WHERE cause = 'IR_INTRUSION';

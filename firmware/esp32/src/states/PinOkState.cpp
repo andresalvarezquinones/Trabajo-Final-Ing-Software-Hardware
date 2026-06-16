@@ -30,10 +30,11 @@ void PinOkState::handle(PinControllerContext& ctx)
         return;
     }
 
-    // Window expired → back to LOCKED
+    // Window expired → post TIMEOUT and go back to LOCKED
     if (ctx.time.now() >= ctx.pinOkUntil)
     {
         Serial.println("[PIN] Window expired. Back to LOCKED.");
+        ctx.api.postAccessEvent(false, "TIMEOUT", "PIN");
         ctx.controller.transitionTo(ctx.controller.lockedState(), ctx);
         return;
     }

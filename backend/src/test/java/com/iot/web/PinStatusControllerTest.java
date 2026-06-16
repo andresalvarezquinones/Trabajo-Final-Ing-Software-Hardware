@@ -8,16 +8,10 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.iot.models.enums.AccessMethod;
-import com.iot.services.AccessEventResponse;
 import com.iot.services.AlarmEventService;
 import com.iot.services.BlockService;
 import com.iot.services.BlockStatusResponse;
-import com.iot.services.PinService;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -31,7 +25,6 @@ class PinStatusControllerTest {
   @Autowired private MockMvc mockMvc;
 
   @MockitoBean private BlockService blockService;
-  @MockitoBean private PinService pinService;
   @MockitoBean private AlarmEventService alarmEventService;
 
   // ─── GET /api/pin/status ───────────────────────────────────────────────────
@@ -64,9 +57,8 @@ class PinStatusControllerTest {
 
   @Test
   void unblock_returnsOkWithTimestamp() throws Exception {
-    when(pinService.recordAccessEvent(any(AccessMethod.class), anyBoolean(), anyString()))
-        .thenReturn(new AccessEventResponse(1, Instant.parse("2026-06-03T12:00:00Z")));
     doNothing().when(blockService).closeActiveBlock();
+    doNothing().when(alarmEventService).dismissActiveAlarm();
 
     mockMvc
         .perform(post("/api/pin/unblock"))

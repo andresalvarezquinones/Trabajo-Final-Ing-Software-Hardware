@@ -79,10 +79,11 @@ Content-Type: application/json
 | Causa | Descripción |
 |---|---|
 | `INVALID_PIN` | PIN incorrecto ingresado desde el teclado del firmware. |
-| `BLOCKED` | Sistema bloqueado por fuerza bruta. Generado internamente por el backend al superar el umbral. |
+| `BLOCKED` | Sistema bloqueado por fuerza bruta. Generado por el firmware al superar el umbral y reportado via `POST /api/access-events`. |
 | `TIMEOUT` | Ventana de tiempo expirada sin detección de apertura (30 s para PIN, 10 s para RFID). Emitido por el firmware. |
-| `SYSTEM_ERROR` | Error interno del sistema. |
-| `UNBLOCKED` | Fin de bloqueo por tiempo cumplido o desbloqueo manual desde el frontend. |
+| `SYSTEM_ERROR` | Error interno del sistema (reservado, no usado actualmente). |
+
+> **Nota:** `UNBLOCKED` **no** se persiste como `AccessEvent`. El desbloqueo es una acción administrativa, no un intento de acceso. El evento `BLOCKED` que lo precedió ya registra el intento fallido. El cierre del bloqueo queda registrado en la tabla `block_events`.
 
 **Causas definidas — RFID (HU-004):**
 | Causa | Descripción | Emisor |

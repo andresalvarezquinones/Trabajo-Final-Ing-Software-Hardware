@@ -33,6 +33,9 @@ class LiquibaseChangelogTest {
     assertTableExists("access_events");
     assertTableExists("rfid_cards");
     assertTableExists("ir_events");
+    assertTableExists("alarm_events");
+    assertTableExists("notification_logs");
+    assertTableExists("notification_config");
   }
 
   @Test

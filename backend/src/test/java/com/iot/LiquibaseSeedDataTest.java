@@ -122,4 +122,44 @@ class LiquibaseSeedDataTest {
         "At least 1 PIN failure should exist in a recent 30-min window for outlier detection, got "
             + count);
   }
+
+  // ─── Test 8: notification logs from seed are present ────────────────────
+
+  @Test
+  void seedNotificationLogsArePresent() {
+    Integer count =
+        jdbcTemplate.queryForObject("SELECT COUNT(*) FROM notification_logs", Integer.class);
+    assertTrue(
+        count >= 5,
+        "At least 5 notification logs should be present from seed data for strategy demo, got "
+            + count);
+  }
+
+  @Test
+  void seedNotificationLogsIncludeMultipleChannels() {
+    Integer consoleCount =
+        jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM notification_logs WHERE channel = 'CONSOLE'", Integer.class);
+    Integer emailCount =
+        jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM notification_logs WHERE channel = 'EMAIL'", Integer.class);
+    Integer smsCount =
+        jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM notification_logs WHERE channel = 'SMS'", Integer.class);
+
+    assertTrue(consoleCount > 0, "Console notifications should be present");
+    assertTrue(emailCount > 0, "Email (failed) notifications should be present");
+    assertTrue(smsCount > 0, "SMS notifications should be present");
+  }
+
+  @Test
+  void seedNotificationLogsIncludeFailedStatus() {
+    Integer failedCount =
+        jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM notification_logs WHERE status = 'FAILED'", Integer.class);
+
+    assertTrue(
+        failedCount >= 1,
+        "At least 1 failed notification should be present to demo error state, got " + failedCount);
+  }
 }
